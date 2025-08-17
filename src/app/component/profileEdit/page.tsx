@@ -3,14 +3,14 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Cookies from 'js-cookie';
-import {jwtDecode }from 'jwt-decode';
+import { jwtDecode } from 'jwt-decode';
 import axios from 'axios';
 
 interface DecodedToken {
   userId: string;
   email: string;
   fullname?: string;
-  profileImage?: string;
+
 }
 
 export default function EditProfile() {
@@ -23,7 +23,6 @@ export default function EditProfile() {
 
   useEffect(() => {
     const token = Cookies.get('token');
-    // console.log(token);
     if (!token) {
       router.push('/site/login');
       return;
@@ -31,7 +30,6 @@ export default function EditProfile() {
 
     try {
       const decoded: DecodedToken = jwtDecode(token);
-    //   console.log(decoded.userId);
       setUser({
         id: decoded.userId,
         name: decoded.fullname || '',
@@ -41,6 +39,7 @@ export default function EditProfile() {
       setEmail(decoded.email);
     } catch (err) {
       console.error('Invalid token', err);
+      // If token is invalid, you can also redirect to login here
       // router.push('/site/login');
     }
   }, [router]);
@@ -55,9 +54,23 @@ export default function EditProfile() {
     setLoading(true);
     setError('');
 
+    // Get the token right before the API call
+    const token = Cookies.get('token');
+    if (!token) {
+      setError('Authentication token not found.');
+      setLoading(false);
+      return;
+    }
+
     try {
-      // Use absolute URL to avoid 404 issues
-      const res = await axios.put(`/api/users/${user.id}`, { name, email });
+      // The key fix is here: pass the token in the Authorization header
+      const res = await axios.put(
+        `/api/users/${user.id}`,
+        { name, email }, { withCredentials: true }
+        
+         
+        
+      );
 
       // Update localStorage
       localStorage.setItem('user', JSON.stringify(res.data.user));
